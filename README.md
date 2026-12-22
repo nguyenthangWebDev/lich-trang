@@ -1,0 +1,18 @@
+# Lịch Trăng
+
+Trang giới thiệu Lịch Trăng, ứng dụng lịch âm Việt cho iPhone và Android.
+
+Trang tĩnh, không cần bước dựng. Chạy thử trên máy:
+
+```bash
+python3 -m http.server 8000
+```
+
+rồi mở `http://localhost:8000`.
+
+- `index.html`, `style.css`: nội dung và giao diện.
+- `trang.js`: vầng trăng WebGL (có bản dự phòng cho máy không có WebGL), lịch âm, con giáp bằng sao, đèn giấy.
+- `moon.js`, `data.js`: bản đồ mặt trăng, lịch âm 1930–2100 và nét vẽ mười hai con giáp, lấy từ app.
+- `man-*.webp`, `widget-*.webp`: ảnh chụp màn hình thật từ bản Android, tên người là ví dụ.
+
+Chữ Phudu và nét rồng, ngựa của Noto Emoji dùng theo giấy phép SIL Open Font 1.1.
