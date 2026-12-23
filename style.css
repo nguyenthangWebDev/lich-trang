@@ -165,3 +165,12 @@ footer b{color:#fff;margin-right:8px}
 @media(max-width:480px){dl{grid-template-columns:1fr;gap:26px}.ngay strong{font-size:24px}.giap button{padding:0 14px}.song .di button{padding:0 16px;font-size:16px}
   .ngay b{margin-left:-4px}header{padding-inline:16px}nav{gap:14px}nav a{font-size:15px}nav a:last-child{display:none}.ten{font-size:19px;gap:9px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+footer a{display:inline-block;padding:10px 0;margin-right:18px;text-underline-offset:5px}
+
+/* Trang chữ: hỗ trợ và riêng tư. */
+.giay-to{min-height:100vh;display:flex;flex-direction:column;background:linear-gradient(var(--dem),var(--dem2))}
+.giay-to header{position:relative}
+.giay-to main{flex:1;width:100%;max-width:calc(68ch + 2*var(--le));margin:0 auto;padding:clamp(24px,6vh,64px) var(--le) 80px}
+.giay-to h1{font-size:clamp(36px,5vw,60px);margin-bottom:22px}
+.giay-to h2{font:700 24px/1.25 var(--so);letter-spacing:0;margin:34px 0 8px}
+.giay-to main p+p{margin-top:10px}
