@@ -59,6 +59,8 @@ const nextDay = (from, ok) => { for (let n = from; n < from + 420 && n <= LAST; 
 // ---------- Trạng thái ----------
 let W = innerWidth, H = innerHeight, dirty = true;
 const S = { t: today, goal: today, rise: still ? 1 : 0, born: today, bornGoal: today, read: 0, year: lunar(today).year, px: 0, py: 0 };
+let slow = 0; // chuyển động nền (tuyết, cành đưa) chỉ cần 30 khung mỗi giây
+const drift = () => { if (!slow) slow = setTimeout(() => { slow = 0; wake(); }, 30); };
 const wake = () => { if (!dirty) { dirty = true; requestAnimationFrame(frame); } };
 
 // ---------- Sao ----------
@@ -121,7 +123,7 @@ void main(){
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'v'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'v'), 2, gl.FLOAT, false, 0, 0);
   const at = n => gl.getUniformLocation(p, n), u = { c: at('c'), r: at('r'), ph: at('ph'), high: at('high'), seen: at('seen'), man: at('man'), vang: at('vang') };
-  let ready = false, k = 1, shown = still ? 1 : 0;
+  let was = '', ready = false, k = 1, shown = still ? 1 : 0;
   const load = async () => {
     const img = await picture();
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
@@ -134,9 +136,11 @@ void main(){
   };
   load().catch(() => begin());
   return {
-    size() { k = Math.min(devicePixelRatio || 1, 2); c.width = W * k; c.height = H * k; gl.viewport(0, 0, c.width, c.height); },
+    size() { was = ''; k = Math.min(devicePixelRatio || 1, W < 900 ? 1.75 : 1.5); c.width = W * k; c.height = H * k; gl.viewport(0, 0, c.width, c.height); },
     draw(x, y, r, ph, man = 0, vang = 0) {
       if (!ready) return;
+      const key = [x.toFixed(1), y.toFixed(1), r.toFixed(1), ph.toFixed(4), man.toFixed(2), vang.toFixed(2), shown.toFixed(2)].join(); if (key === was) return; was = key; // trăng đứng yên thì không vẽ lại
+      if (y + r * 4 < 0 || y - r * 4 > H) { gl.clear(gl.COLOR_BUFFER_BIT); return; }
       gl.uniform1f(u.man, man); gl.uniform1f(u.vang, vang);
       if (shown < 1) { shown = Math.min(1, shown + .04); wake(); }
       gl.uniform2f(u.c, x * k, y * k); gl.uniform1f(u.r, r * k); gl.uniform1f(u.ph, ph); gl.uniform1f(u.high, c.height); gl.uniform1f(u.seen, shown);
@@ -174,8 +178,10 @@ $('#lui').onclick = () => go(S.goal - 1); $('#toi').onclick = () => go(S.goal + 
   const drop = () => { if (hold?.on) go(Math.round(S.t - clamp(hold.v, -40, 40) / hold.wide * 3)); hold = null; };
   addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
 }
+let waved = '';
 const wave = (cx) => {
   const c = $('#song'), b = c.getBoundingClientRect(); if (b.bottom < 0 || !b.width) return;
+  const key = [S.t.toFixed(3), cx.toFixed(1), b.width, b.height].join(); if (key === waved) return; waved = key;
   const k = Math.min(devicePixelRatio || 1, 2), w = b.width, h = b.height; if (c.width !== Math.round(w * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
   const g = c.getContext('2d'), unit = Math.max(13, w / 74), x0 = cx, high = h * .42, base = h - 14, t = S.t; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h);
   const y = d => base - high * light(phase(d));
@@ -435,9 +441,9 @@ const place = s => {
   else if (s.name === 'den') { x += S.px * 20; y += S.py * 14; }
   return { x, y, r, ph };
 };
-let before = 0;
+let before = 0, lit = -1;
 const frame = now => {
-  dirty = false; let busy = false; const dt = clamp((now - before) / 16.7, .5, 3); before = now;
+  dirty = false; let busy = false, soft = false; const dt = clamp((now - before) / 16.7, .5, 3); before = now;
   if (begun > 0) { const u = clamp((now - begun) / 2600, 0, 1), e = 1 - (1 - u) ** 3; S.rise = e; S.t = today - lead * (1 - e); if (u >= 1) { begun = -1; S.t = S.goal = today; } busy = true; }
   else if (Math.abs(S.t - S.goal) > .002) { S.t += (S.goal - S.t) * (1 - .84 ** dt); busy = true; } else S.t = S.goal;
   if (Math.abs(S.born - S.bornGoal) > .01) { S.born += (S.bornGoal - S.born) * (1 - .93 ** dt); busy = true; } else S.born = S.bornGoal;
@@ -458,12 +464,12 @@ const frame = now => {
   const fa = festal(slots[i]), fb = k ? festal(slots[i + 1]) : fa, w = {}; for (const [f, q] of [[fa, 1 - e], [fb, e]]) for (const n in f.w) if (q * f.w[n] > .002) w[n] = (w[n] || 0) + q * f.w[n];
   const bloom = k > .5 ? fb.bloom || fa.bloom : fa.bloom || fb.bloom, warm = Math.max(w.tet || 0, w.co || 0);
   moon.draw(v.x, v.y, v.r, v.ph, Math.min(1, warm), Math.min(1, w.thu || 0));
-  if (LE.draw({ W, H, x: v.x, y: v.y, r: v.r, w, bloom, time: still ? null : now / 1000 }) && !still) busy = true;
-  const li = light(v.ph), end = Math.max(1, document.documentElement.scrollHeight - H); $('#troi i').style.opacity = li; $('#sao').style.opacity = 1 - li * .72; $('#sao').style.transform = `translate3d(0,${-H * .3 * clamp(scrollY / end, 0, 1)}px,0)`;
+  if (LE.draw({ W, H, x: v.x, y: v.y, r: v.r, w, bloom, time: still ? null : now / 1000 }) && !still) soft = true;
+  const li = light(v.ph), end = Math.max(1, document.documentElement.scrollHeight - H); if (Math.abs(li - lit) > .002) { lit = li; $('#troi i').style.opacity = li; $('#sao').style.opacity = 1 - li * .72; } $('#sao').style.transform = `translate3d(0,${-H * .3 * clamp(scrollY / end, 0, 1)}px,0)`;
   if (scrollY < H * 1.2) { readout(); const h = $('.hero .trang').getBoundingClientRect(); wave(h.left + h.width / 2); }
-  if (drawYear(now)) { if (!fly.on && fly.u < 1 && tops[slots.findIndex(s => s.name === 'nam')] < H * .55) fly.on = true; if (!still) busy = true; }
+  if (drawYear(now)) { if (!fly.on && fly.u < 1 && tops[slots.findIndex(s => s.name === 'nam')] < H * .55) fly.on = true; if (!still) soft = true; }
   const d = san.getBoundingClientRect(); if (d.top < H && d.bottom > 0) { for (const [c, z] of sheets) c.style.transform = `translate3d(${S.px * 18 * z}px,${S.py * 12 * z}px,0)`; }
-  if (busy) wake();
+  if (busy) wake(); else if (soft) drift();
 };
 
 LE.ready = () => wake();
@@ -473,7 +479,7 @@ addEventListener('scroll', wake, { passive: true });
 if (!still && matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { S.px = e.clientX / W - .5; S.py = e.clientY / H - .5; const d = san.getBoundingClientRect(); if (d.top < H && d.bottom > 0) wake(); }, { passive: true });
 { const n = nextDay(today, l => l.day === 15); $('#ram').textContent = n === today ? 'Chính là đêm nay.' : `${short(n)}, ${soon(n - today)}.`; }
 named(); born(); S.born = S.bornGoal; readout(); size();
-document.fonts?.ready.then(() => { for (const y in made) made[y].tags = null; wake(); });
+document.fonts?.ready.then(() => { waved = ''; for (const y in made) made[y].tags = null; wake(); });
 
 // Trang được cập nhật thì giữ lại những gì người xem đã nhập.
 const hot = window.claude?.hot, fields = ['sinh', 'ho-ten', 'dia-chi'];
