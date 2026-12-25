@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Lịch Trăng</title>
-<meta name="claude:search" content="Trang giới thiệu Lịch Trăng, ứng dụng lịch âm Việt cho iPhone và Android. Một vầng trăng đúng pha của đêm nay đi theo người xem từ đầu tới cuối trang; kéo để qua từng đêm, nhập ngày sinh để thấy trăng đêm ấy, điền tên vào bài khấn, đổi mười hai con giáp vẽ bằng sao. Landing page, trang sản phẩm, trời đêm xanh chàm, chữ Phudu.">
+<meta name="claude:search" content="Trang giới thiệu Lịch Trăng, ứng dụng lịch âm Việt cho iPhone và Android. Một vầng trăng đúng pha đi theo người xem qua cả trang; vuốt để đổi trời theo mười ngày lễ, kéo cho cành đào nở tới Tết, cuộn để đi qua bốn màn của app, nhập ngày sinh để thấy trăng đêm ấy. Landing page, trang sản phẩm, trời đêm, chữ Phudu.">
 <meta name="description" content="Lịch âm Việt bắt đầu từ vầng trăng của đêm nay.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="icon.webp">
@@ -13,12 +13,13 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="troi" aria-hidden="true"><i></i><canvas id="sao"></canvas></div>
+<div id="troi" aria-hidden="true"><i></i><b id="sac"></b><canvas id="sao"></canvas></div>
 <canvas id="trang" aria-hidden="true"></canvas>
+<canvas id="vat" aria-hidden="true"></canvas>
 
 <header>
   <a class="ten" href="#dem-nay"><img src="icon.webp" alt="" width="36" height="36">Lịch Trăng</a>
-  <nav aria-label="Các phần của trang"><a href="#dem-ay">Đêm ấy</a><a href="#nha-minh">Nhà mình</a><a href="#van-khan">Văn khấn</a><a href="#con-giap">Con giáp</a><a href="#den-giay">Widget</a></nav>
+  <nav aria-label="Các phần của trang"><a href="#ngay-le">Ngày lễ</a><a href="#mua-tet">Tết</a><a href="#nha-minh">Nhà mình</a><a href="#van-khan">Văn khấn</a><a href="#con-giap">Con giáp</a><a href="#den-giay">Widget</a></nav>
 </header>
 
 <main>
@@ -45,6 +46,26 @@
   <p id="doc" class="an" aria-live="polite"></p>
 </section>
 
+<section id="ngay-le" class="canh">
+  <div class="loi">
+    <h2>Mỗi ngày lễ một bầu trời</h2>
+    <p>Vuốt tới ngày lễ, trời đổi sắc theo ngón tay. Bên trăng hiện ra một vật lấy từ chuyện của chính ngày đó.</p>
+  </div>
+  <div class="trang" data-trang="le"></div>
+  <div class="ten-le" aria-live="polite"><h3 id="le-ten"></h3><span id="le-ngay"></span><p id="le-chuyen"></p></div>
+  <div class="hang" id="hang" role="group" aria-label="Chọn ngày lễ"></div>
+</section>
+
+<section id="mua-tet" class="canh">
+  <div class="loi">
+    <h2>Kéo tới Tết,<br>đào nở theo tay</h2>
+    <p>24 tháng Chạp cành còn toàn nụ. Mùng một nở rộ, tới mùng sáu thì rụng cánh và ra lá non.</p>
+  </div>
+  <div class="trang" data-trang="tet"></div>
+  <div class="ngay"><b id="tet-so"></b><div><strong id="tet-thang"></strong><span id="tet-duong"></span><em id="tet-cau"></em></div></div>
+  <div class="keo"><input id="tet-keo" type="range" step="0.01" aria-label="Kéo từ 24 tháng Chạp tới mùng sáu Tết"><p aria-hidden="true"><span>24 Chạp</span><span id="tet-giua">Mùng 1</span><span>Mùng 6</span></p></div>
+</section>
+
 <section id="dem-ay" class="doi">
   <div class="loi">
     <h2>Đêm bạn sinh ra, trăng thế nào?</h2>
@@ -56,11 +77,34 @@
   <div class="trang" data-trang="sinh"></div>
 </section>
 
+<section id="bon-man" class="bon">
+  <div class="dinh">
+    <div class="chu">
+      <h2>Bốn màn, vuốt là tới</h2>
+      <div id="buoc" role="group" aria-label="Bốn màn của app"></div>
+    </div>
+    <div class="may-lon">
+      <div class="trang" data-trang="man"></div>
+      <div class="vo"><div class="kinh"><div id="cuon">
+        <img src="man-home.webp" width="660" height="1431" alt="Màn Nhà: vầng trăng của từng người và ngày giỗ gần nhất">
+        <img src="man-song.webp" width="660" height="1431" alt="Màn Ngày: đêm Giáng sinh, trăng tròn và dòng sông mang hình từng việc">
+        <img src="man-month.webp" width="660" height="1431" alt="Màn Tháng: lịch dương có ngày âm bên dưới">
+        <img src="man-year.webp" width="660" height="1431" alt="Màn Năm: năm Bính Ngọ là con ngựa bằng sao">
+      </div></div></div>
+    </div>
+  </div>
+</section>
+
 <section id="nha-minh" class="may">
   <div class="giua">
-    <h2>Mỗi người trong nhà là một vầng trăng</h2>
-    <p>Trăng của đêm chào đời, trăng của đêm đi xa. Tới ngày, app nhắc trước và mở đúng việc cần làm.</p>
+    <h2>Tới ngày, app mở đúng việc cần làm</h2>
+    <p>Mỗi việc trong nhà có một hình, ở màn nào cũng là hình đó.</p>
   </div>
+  <ul class="viec">
+    <li><img src="hinh/dau.svg" alt="" width="64" height="64">Giỗ</li>
+    <li><img src="hinh/banh.svg" alt="" width="64" height="64">Sinh nhật</li>
+    <li><img src="hinh/nhan.svg" alt="" width="64" height="64">Ngày cưới</li>
+  </ul>
   <div class="trang" data-trang="nha"></div>
   <div class="day" id="day" tabindex="0" aria-label="Các màn hình của app"></div>
   <p class="giua nho">Màn hình thật của app, tên người là ví dụ.</p>
@@ -111,7 +155,7 @@
   <dl>
     <div><dt>Không cần mạng</dt><dd>Lịch từ 1930 đến 2100 nằm sẵn trong app, tính theo giờ Việt Nam.</dd></div>
     <div><dt>Không tài khoản</dt><dd>Mở là dùng. Sổ ngày giỗ, ngày sinh nằm trên máy bạn và trong bản sao lưu của máy.</dd></div>
-    <div><dt>Chỉ cần vuốt</dt><dd>Ngang để qua thời gian, dọc để đi giữa Nhà, Ngày, Tháng và Năm.</dd></div>
+    <div><dt>Nhắc từ hôm trước</dt><dd>Bật lên thì chiều hôm trước Rằm, mùng một và ngày lễ có một lời nhắc, kèm vầng trăng của đêm đó.</dd></div>
     <div><dt>Ai cũng đọc được</dt><dd>Bài khấn phóng to được, app chạy cùng VoiceOver và TalkBack.</dd></div>
   </dl>
 </section>
@@ -132,6 +176,7 @@
 </footer>
 <script src="moon.js"></script>
 <script src="data.js"></script>
+<script src="le.js"></script>
 <script src="trang.js"></script>
 </body>
 </html>

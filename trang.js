@@ -34,6 +34,8 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 const last = l => l.month === 12 && l.day === l.len && months[l.i + 1]?.month === 1;
 const FEAST = { '1-1': 'Tết', '15-1': 'Rằm tháng Giêng', '10-3': 'Giỗ Tổ', '5-5': 'Đoan Ngọ', '15-7': 'Vu Lan', '15-8': 'Trung thu', '23-12': 'Ông Táo' };
 const feast = l => l.leap ? null : last(l) ? 'Giao thừa' : FEAST[l.day + '-' + l.month] || null;
+const dm = n => { const s = solar(n); return s.d + '-' + s.m; };
+const LOI = { '24-12': 'Đêm nay Giáng sinh.', '25-12': 'Giáng sinh an lành.', '8-3': 'Mùng 8 tháng 3, ngày của bà, của mẹ.', '2-9': 'Quốc khánh.', '20-10': 'Ngày Phụ nữ Việt Nam.' };
 const say = n => {
   const l = lunar(n), f = feast(l);
   if (f === 'Tết') return 'Mùng một Tết.';
@@ -42,6 +44,9 @@ const say = n => {
   if (f === 'Ông Táo') return 'Tiễn ông Công ông Táo về trời.';
   if (f === 'Trung thu') return 'Trung thu. Đêm nay cả nhà ngắm trăng.';
   if (f === 'Vu Lan') return 'Rằm tháng Bảy, lễ Vu Lan.';
+  if (!l.leap && l.month === 1 && l.day > 1 && l.day < 7) return `Mùng ${NAMES[l.day - 1].toLowerCase()} Tết.`;
+  if (!l.leap && l.month === 12 && l.day >= 24) return last(lunar(n + 1)) ? 'Mai là tất niên.' : `Còn ${l.len - l.day + 1} ngày nữa là Tết.`;
+  if (LOI[dm(n)]) return LOI[dm(n)];
   if (f) return (f === 'Giỗ Tổ' ? 'Giỗ Tổ Hùng Vương' : 'Tết Đoan Ngọ') + '.';
   if (l.day === 1) return 'Mùng một. Trăng bắt đầu lại từ đầu.';
   if (l.day === 15) return 'Đêm nay Rằm, trăng tròn.';
@@ -91,7 +96,7 @@ const moon = (() => {
   const p = gl.createProgram();
   gl.attachShader(p, make(gl.VERTEX_SHADER, 'attribute vec2 v;void main(){gl_Position=vec4(v,0.,1.);}'));
   gl.attachShader(p, make(gl.FRAGMENT_SHADER, `precision highp float;
-uniform vec2 c;uniform float r,ph,high,seen;uniform sampler2D map;
+uniform vec2 c;uniform float r,ph,high,seen,man,vang;uniform sampler2D map;
 void main(){
   vec2 d=(vec2(gl_FragCoord.x,high-gl_FragCoord.y)-c)/r;
   float l=length(d),far=max(l-1.,0.),li=(1.-cos(6.283185*ph))*.5;
@@ -105,7 +110,8 @@ void main(){
     if(l>.985)b=0.;
     float a=6.283185*ph,nz=sqrt(1.-min(l*l,.999)),k=(q.x-b)*sin(a)-nz*cos(a);
     float s=smoothstep(0.,.3,k),m=max(.55,al),e=s*(.86+.14*max(0.,k))*m,n=m*(1.-s),al2=cov*(.34+.66*s);
-    vec3 col=min(vec3(1.),vec3(1.,.976,.894)*min(vec3(1.),e*vec3(1.03,1.,.98))+vec3(.227,.361,.463)*n);
+    vec3 col=min(vec3(1.),vec3(1.,.976,.894)*min(vec3(1.),e*vec3(1.03,1.,.98))+mix(vec3(.227,.361,.463),vec3(.42,.2,.24),man)*n);
+    col*=mix(vec3(1.),vec3(1.,.86,.66),vang);
     o=vec4(col*al2,al2)+o*(1.-cov);
   }
   gl_FragColor=o*seen;
@@ -114,7 +120,7 @@ void main(){
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'v'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'v'), 2, gl.FLOAT, false, 0, 0);
-  const at = n => gl.getUniformLocation(p, n), u = { c: at('c'), r: at('r'), ph: at('ph'), high: at('high'), seen: at('seen') };
+  const at = n => gl.getUniformLocation(p, n), u = { c: at('c'), r: at('r'), ph: at('ph'), high: at('high'), seen: at('seen'), man: at('man'), vang: at('vang') };
   let ready = false, k = 1, shown = still ? 1 : 0;
   const load = async () => {
     const img = await picture();
@@ -129,8 +135,9 @@ void main(){
   load().catch(() => begin());
   return {
     size() { k = Math.min(devicePixelRatio || 1, 2); c.width = W * k; c.height = H * k; gl.viewport(0, 0, c.width, c.height); },
-    draw(x, y, r, ph) {
+    draw(x, y, r, ph, man = 0, vang = 0) {
       if (!ready) return;
+      gl.uniform1f(u.man, man); gl.uniform1f(u.vang, vang);
       if (shown < 1) { shown = Math.min(1, shown + .04); wake(); }
       gl.uniform2f(u.c, x * k, y * k); gl.uniform1f(u.r, r * k); gl.uniform1f(u.ph, ph); gl.uniform1f(u.high, c.height); gl.uniform1f(u.seen, shown);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -199,12 +206,91 @@ $('#sinh').addEventListener('input', born);
 
 // ---------- Màn hình app ----------
 $('#day').innerHTML = [
-  ['home', 'Nhà mình', 'Ngày gần nhất đứng đầu, kèm việc cần chuẩn bị.'],
-  ['day-4', 'Đêm giỗ', 'Mở app đúng ngày giỗ là thấy ngay bài khấn của ngày đó.'],
-  ['month', 'Tháng', 'Lịch dương và ngày âm trên cùng một lưới.'],
   ['prepare', 'Chuẩn bị', 'Việc cho ngày giỗ, có gợi ý sẵn, xong thì gạch.'],
+  ['day-4', 'Đúng ngày', 'Bài khấn của ngày đó nằm ngay màn đầu, một chạm là đọc.'],
+  ['detail', 'Xem kỹ', 'Chạm vào trăng để biết nên làm gì, không nên gì và tục kiêng của ngày ấy.'],
 ].map(([f, a, b]) => `<figure><div class="vo"><img src="man-${f}.webp" alt="Màn ${a} của Lịch Trăng" width="660" height="1431" loading="lazy" draggable="false"></div><figcaption><b>${a}</b>${b}</figcaption></figure>`).join('');
 $('#day').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); e.currentTarget.scrollBy({ left: d * 280, behavior: still ? 'auto' : 'smooth' }); } });
+
+// ---------- Trời ngày lễ ----------
+const kind = n => { // ngày này trời đổi theo lễ nào
+  const s = dm(n), l = lunar(n);
+  if (s === '24-12' || s === '25-12') return 'noel'; if (s === '31-12' || s === '1-1') return 'moi'; if (s === '30-4' || s === '2-9') return 'co';
+  if (!l.leap) { if (last(l)) return 'tet'; if (l.month === 1 && l.day < 7 || l.month === 12 && l.day > 23) return 'tet';
+    const k = { '8-14': 'thu', '8-15': 'thu', '7-14': 'vulan', '7-15': 'vulan', '4-15': 'phat', '12-23': 'tao' }[l.month + '-' + l.day]; if (k) return k; }
+  return s === '8-3' ? 'ba' : s === '20-10' ? 'muoi' : null;
+};
+const upcoming = ok => { for (let n = today; n < today + 420; n++) if (ok(n)) return n; return today; };
+const DIP = [
+  ['noel', 'thong', 'Giáng sinh', 'Cành thông, quả châu và tuyết rơi trước mặt trăng.', n => kind(n) === 'noel'],
+  ['moi', 'phao', 'Năm mới', 'Pháo hoa nở sau lưng trăng, từ tối 31 sang ngày đầu năm.', n => kind(n) === 'moi'],
+  ['tao', 'ca', 'Ông Táo', 'Ba con cá chép cho ba vị Táo quân, bay nối nhau về trời.', n => kind(n) === 'tao'],
+  ['ba', 'tulip', '8/3', 'Hoa hồng và mimosa, cho bà và cho mẹ.', n => dm(n) === '8-3'],
+  ['co', 'cau', '30/4', 'Cờ treo trước cửa nhà, pháo hoa ở phía xa.', n => dm(n) === '30-4'],
+  ['phat', 'sen', 'Phật đản', 'Bảy đóa sen của bảy bước đầu tiên, sáng dần quanh trăng.', n => kind(n) === 'phat'],
+  ['vulan', 'hong', 'Vu Lan', 'Hoa hồng đỏ cho người còn mẹ, hoa trắng để nhớ mẹ đã khuất.', n => { const l = lunar(n); return !l.leap && l.month === 7 && l.day === 15; }],
+  ['co', 'co', 'Quốc khánh', 'Cờ đỏ sao vàng, trời ấm lên theo màu cờ.', n => dm(n) === '2-9'],
+  ['thu', 'sao', 'Trung thu', 'Đèn ông sao trước hiên, đèn trời bay xa, trăng ngả vàng.', n => feast(lunar(n)) === 'Trung thu'],
+  ['muoi', 'non', '20/10', 'Nón lá cài hoa hồng, ngày Phụ nữ Việt Nam.', n => dm(n) === '20-10'],
+].map(([k, hinh, ten, chuyen, ok]) => ({ k, hinh, ten, chuyen, n: upcoming(ok) })).sort((a, b) => a.n - b.n);
+S.le = S.leGoal = DIP[0].n - today < 2 ? 1 : 0; // ngày lễ đang ở màn đầu rồi thì mở bằng ngày kế tiếp
+$('#hang').innerHTML = DIP.map((d, i) => { const s = solar(d.n), day = s.d + '/' + s.m; return `<button type="button" data-i="${i}"><img src="hinh/${d.hinh}.svg" alt="" width="40" height="40" draggable="false">${d.ten}</button>`; }).join('');
+let leShown = -1;
+const leRead = () => {
+  const i = clamp(Math.round(S.le), 0, DIP.length - 1); if (i === leShown) return; leShown = i; const d = DIP[i], l = lunar(d.n), s = solar(d.n);
+  $('#le-ten').textContent = d.ten; $('#le-ngay').textContent = `${s.w} ${s.d}/${s.m}/${s.y}, ${nightName(l)} ${monthName(l)}`; $('#le-chuyen').textContent = d.chuyen;
+  const row = $('#hang'); [...row.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  const b = row.children[i]; row.scrollTo({ left: b.offsetLeft - row.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' });
+};
+const leGo = i => { S.leGoal = clamp(Math.round(i), 0, DIP.length - 1); if (still) S.le = S.leGoal; wake(); };
+$('#hang').onclick = e => { const b = e.target.closest('button'); if (b) leGo(+b.dataset.i); };
+
+// ---------- Mùa Tết: 24 tháng Chạp tới mùng 6 ----------
+const tetDay = months.find(m => m.month === 1 && !m.leap && m.start + 5 >= today).start, tetFrom = months[lunar(tetDay - 1).i].start + 23, tetTo = tetDay + 5;
+const season = n => n <= tetDay ? (n - tetFrom) / (tetDay - tetFrom) : 1 + (n - tetDay) / 5;
+S.tet = S.tetGoal = still ? tetDay : tetFrom; let tetPlay = still ? -1 : 0, tetShown = null;
+const keo = $('#tet-keo'); keo.min = tetFrom; keo.max = tetTo; $('#tet-giua').style.left = (tetDay - tetFrom) / (tetTo - tetFrom) * 100 + '%';
+const tetRead = () => {
+  if (document.activeElement !== keo || Math.abs(keo.value - S.tet) > .02) keo.value = S.tet;
+  const n = Math.round(S.tet); if (n === tetShown) return; tetShown = n; const l = lunar(n), s = solar(n);
+  $('#tet-so').textContent = l.day; $('#tet-thang').textContent = cap(monthName(l)); $('#tet-duong').textContent = `${s.w}, ${s.d}/${s.m}/${s.y}`; $('#tet-cau').textContent = say(n);
+  keo.setAttribute('aria-valuetext', `${nightName(l)} ${monthName(l)}. ${say(n)}`);
+};
+const tetGo = n => { tetPlay = -1; S.tetGoal = clamp(n, tetFrom, tetTo); if (still) S.tet = S.tetGoal; wake(); };
+keo.addEventListener('input', () => { tetPlay = -1; S.tet = S.tetGoal = +keo.value; wake(); });
+keo.addEventListener('change', () => tetGo(Math.round(+keo.value)));
+keo.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); tetGo(Math.round(S.tetGoal) + d); } });
+// Vuốt ngang ở bất cứ đâu trong phần: đi theo ngón tay, thả ra thì về ngày gần nhất.
+const pull = (el, wide, get, set, go) => { let hold = null;
+  el.addEventListener('pointerdown', e => { if (e.button || e.target.closest('a,input,#hang')) return; hold = { x: e.clientX, t: get(), id: e.pointerId, on: false, v: 0, was: e.clientX }; });
+  addEventListener('pointermove', e => { if (!hold || e.pointerId !== hold.id) return; const d = e.clientX - hold.x; if (!hold.on && Math.abs(d) < 6) return;
+    hold.on = true; hold.v = e.clientX - hold.was; hold.was = e.clientX; set(hold.t - d / wide()); wake(); });
+  const drop = () => { if (hold?.on) go(get() - clamp(hold.v, -40, 40) / wide() * 5); hold = null; };
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop); };
+pull($('#ngay-le'), () => Math.min(300, W * .55), () => S.le, v => { S.le = S.leGoal = clamp(v, 0, DIP.length - 1); }, leGo);
+pull($('#mua-tet'), () => Math.min(80, W * .13), () => S.tet, v => { tetPlay = -1; S.tet = S.tetGoal = clamp(v, tetFrom, tetTo); }, v => tetGo(Math.round(v)));
+
+// Mỗi chỗ trăng đậu có trời riêng: trả về phần đậm của từng lễ và độ nở của cành đào.
+const near2 = (t, of) => { const a = Math.floor(t), f = t - a, p = of(a), q = f ? of(a + 1) : null, out = {}; if (p) out[p] = p === q ? 1 : ease(1 - f); if (q && q !== p) out[q] = ease(f); return out; };
+const bloomAt = t => { const a = Math.floor(t), at = n => { const l = lunar(n); if (kind(n) !== 'tet') return null; return l.month === 1 ? 1 + (l.day - 1) / 5 : (l.day - 24) / (l.len - 23); }, p = at(a), q = at(a + 1); return p === null && q === null ? null : { a: p ?? q, b: q ?? p, f: t - a }; };
+const festal = s => {
+  if (s.name === 'hero') return { w: Object.fromEntries(Object.entries(near2(S.t, kind)).map(([k, v]) => [k, v * S.rise])), bloom: bloomAt(S.t) };
+  if (s.name === 'le') return { w: near2(S.le, i => DIP[i]?.k) };
+  if (s.name === 'tet') return { w: { tet: 1 }, bloom: bloomAt(S.tet) };
+  return { w: {} };
+};
+
+// ---------- Bốn màn ----------
+const buoc = $('#buoc'), bon = $('#bon-man'), cuon = $('#cuon');
+buoc.innerHTML = [['Nhà', 'Mỗi người trong nhà là một vầng trăng, của đêm chào đời hoặc đêm đi xa.'], ['Ngày', 'Trăng đêm nay, câu của ngày, và dòng sông mang hình từng việc sắp tới.'], ['Tháng', 'Lịch dương và ngày âm trên cùng một lưới.'], ['Năm', 'Cả năm âm nằm trên viền con giáp, việc nhà có tên ngay ở đêm của nó.']]
+  .map(([a, b], i) => `<button type="button" data-i="${i}"><b>${a}</b><span>${b}</span></button>`).join('');
+buoc.onclick = e => { const b = e.target.closest('button'); if (b) scrollTo({ top: bon.offsetTop + (bon.offsetHeight - H) * (+b.dataset.i + .5) / 4, behavior: still ? 'auto' : 'smooth' }); };
+let step = -1;
+const screens = () => {
+  const b = bon.getBoundingClientRect(); if (b.top > H || b.bottom < 0) return;
+  const q = clamp(-b.top / (b.height - H) * 4 - .5, 0, 3), i = Math.floor(q), v = i + ease(clamp((q - i - .28) / .44, 0, 1)); cuon.style.transform = `translate3d(0,${-v * 100}%,0)`;
+  const n = Math.round(v); if (n !== step) { step = n; [...buoc.children].forEach((c, k) => { c.setAttribute('aria-pressed', k === n); }); }
+};
 
 // ---------- Văn khấn ----------
 { const n = nextDay(today, l => l.day === 1 || l.day === 14 || l.day === 15 || l.day === l.len), l = lunar(n), full = l.day === 14 || l.day === 15, to = l.day === l.len ? lunar(n + 1) : l;
@@ -341,6 +427,8 @@ const place = s => {
   const b = s.el.getBoundingClientRect(); let x = b.left + b.width / 2, y = b.top + b.height / 2, r = b.width / 2, ph = phase(today);
   if (s.name === 'hero') { ph = phase(S.t); y += (1 - S.rise) * H * .55; }
   else if (s.name === 'sinh') ph = phase(S.born);
+  else if (s.name === 'le') { const i = Math.floor(S.le), a = phase(DIP[i].n); ph = mix(a, phase(DIP[Math.min(i + 1, DIP.length - 1)].n), S.le - i); }
+  else if (s.name === 'tet') ph = phase(S.tet);
   else if (s.name === 'khan') ph = mix(.03, .5, S.read);
   else if (s.name === 'cuoi') ph = .5;
   else if (s.name === 'nam') { const p = home(figure(S.year)), z = b.width / 400; if (p && fly.u > .6) { x += p[0] * z; y += p[1] * z; r = 12 * z; } else r = 12 * z, y = b.top - 20; }
@@ -353,6 +441,11 @@ const frame = now => {
   if (begun > 0) { const u = clamp((now - begun) / 2600, 0, 1), e = 1 - (1 - u) ** 3; S.rise = e; S.t = today - lead * (1 - e); if (u >= 1) { begun = -1; S.t = S.goal = today; } busy = true; }
   else if (Math.abs(S.t - S.goal) > .002) { S.t += (S.goal - S.t) * (1 - .84 ** dt); busy = true; } else S.t = S.goal;
   if (Math.abs(S.born - S.bornGoal) > .01) { S.born += (S.bornGoal - S.born) * (1 - .93 ** dt); busy = true; } else S.born = S.bornGoal;
+  if (Math.abs(S.le - S.leGoal) > .002) { S.le += (S.leGoal - S.le) * (1 - .88 ** dt); busy = true; } else S.le = S.leGoal;
+  if (tetPlay > 0) { const u = clamp((now - tetPlay) / 3800, 0, 1); S.tet = S.tetGoal = mix(tetFrom, tetDay, ease(u)); if (u >= 1) tetPlay = -1; busy = true; }
+  else if (Math.abs(S.tet - S.tetGoal) > .002) { S.tet += (S.tetGoal - S.tet) * (1 - .86 ** dt); busy = true; } else S.tet = S.tetGoal;
+  if (tetPlay === 0 && $('#mua-tet').getBoundingClientRect().top < H * .35) { tetPlay = now; busy = true; }
+  leRead(); tetRead(); screens();
   const bai = $('#bai').getBoundingClientRect(); S.read = clamp((H * .62 - bai.top) / (bai.height - H * .3), 0, 1);
   if (bai.top < H && bai.bottom > 0) for (const p of $('#bai').querySelectorAll('p:not(.nho)')) { const b = p.getBoundingClientRect(); p.classList.toggle('dang', b.top < H * .6); }
   if (fly.on) { fly.u = Math.min(1, fly.u + .0115 * dt); if (fly.u >= 1) { fly.on = false; fly.from = null; } busy = true; }
@@ -362,7 +455,10 @@ const frame = now => {
   // Phần cuối: trăng cũ đã khuất ở trên thì trăng Rằm mọc thẳng từ dưới lên, không bay ngang qua chữ.
   if (k && slots[i + 1].name === 'cuoi') { i++; k = 0; }
   const a = place(slots[i]), b = k ? place(slots[i + 1]) : a, e = ease(k), v = { x: mix(a.x, b.x, e), y: mix(a.y, b.y, e), r: a.r * (b.r / a.r) ** e, ph: mix(a.ph, b.ph, e) };
-  moon.draw(v.x, v.y, v.r, v.ph);
+  const fa = festal(slots[i]), fb = k ? festal(slots[i + 1]) : fa, w = {}; for (const [f, q] of [[fa, 1 - e], [fb, e]]) for (const n in f.w) if (q * f.w[n] > .002) w[n] = (w[n] || 0) + q * f.w[n];
+  const bloom = k > .5 ? fb.bloom || fa.bloom : fa.bloom || fb.bloom, warm = Math.max(w.tet || 0, w.co || 0);
+  moon.draw(v.x, v.y, v.r, v.ph, Math.min(1, warm), Math.min(1, w.thu || 0));
+  if (LE.draw({ W, H, x: v.x, y: v.y, r: v.r, w, bloom, time: still ? null : now / 1000 }) && !still) busy = true;
   const li = light(v.ph), end = Math.max(1, document.documentElement.scrollHeight - H); $('#troi i').style.opacity = li; $('#sao').style.opacity = 1 - li * .72; $('#sao').style.transform = `translate3d(0,${-H * .3 * clamp(scrollY / end, 0, 1)}px,0)`;
   if (scrollY < H * 1.2) { readout(); const h = $('.hero .trang').getBoundingClientRect(); wave(h.left + h.width / 2); }
   if (drawYear(now)) { if (!fly.on && fly.u < 1 && tops[slots.findIndex(s => s.name === 'nam')] < H * .55) fly.on = true; if (!still) busy = true; }
@@ -370,7 +466,8 @@ const frame = now => {
   if (busy) wake();
 };
 
-const size = () => { W = document.documentElement.clientWidth; H = innerHeight; moon.size(); starry(); lantern(); dirty = false; wake(); };
+LE.ready = () => wake();
+const size = () => { W = document.documentElement.clientWidth; H = innerHeight; moon.size(); LE.size(W, H); starry(); lantern(); dirty = false; wake(); };
 let wasW = 0; addEventListener('resize', () => { if (W !== document.documentElement.clientWidth || Math.abs(H - innerHeight) > 120) size(); });
 addEventListener('scroll', wake, { passive: true });
 if (!still && matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { S.px = e.clientX / W - .5; S.py = e.clientY / H - .5; const d = san.getBoundingClientRect(); if (d.top < H && d.bottom > 0) wake(); }, { passive: true });
