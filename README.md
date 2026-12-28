@@ -1,6 +1,6 @@
-# Lịch Trăng
+# Vầng Trăng
 
-Trang giới thiệu Lịch Trăng, ứng dụng lịch âm Việt cho iPhone và Android.
+Trang giới thiệu Vầng Trăng, ứng dụng lịch âm Việt cho iPhone và Android.
 
 Trang tĩnh, không cần bước dựng. Chạy thử trên máy:
 
@@ -18,3 +18,5 @@ rồi mở `http://localhost:8000`.
 - `man-*.webp`, `widget-*.webp`: ảnh chụp màn hình thật từ bản Android, tên người là ví dụ.
 
 Chữ Phudu và nét rồng, ngựa của Noto Emoji dùng theo giấy phép SIL Open Font 1.1.
+
+Ảnh xem trước khi chia sẻ đường dẫn: `xem-truoc.jpg`, 1200 × 630.

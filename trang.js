@@ -212,10 +212,11 @@ $('#sinh').addEventListener('input', born);
 
 // ---------- Màn hình app ----------
 $('#day').innerHTML = [
+  ['chao', 'Lần mở đầu', 'Xoay tới ngày sinh, trăng đổi thành đúng trăng đêm ấy.'],
   ['prepare', 'Chuẩn bị', 'Việc cho ngày giỗ, có gợi ý sẵn, xong thì gạch.'],
   ['day-4', 'Đúng ngày', 'Bài khấn của ngày đó nằm ngay màn đầu, một chạm là đọc.'],
-  ['detail', 'Xem kỹ', 'Chạm vào trăng để biết nên làm gì, không nên gì và tục kiêng của ngày ấy.'],
-].map(([f, a, b]) => `<figure><div class="vo"><img src="man-${f}.webp" alt="Màn ${a} của Lịch Trăng" width="660" height="1431" loading="lazy" draggable="false"></div><figcaption><b>${a}</b>${b}</figcaption></figure>`).join('');
+  ['detail', 'Xem kỹ', 'Chạm vào trăng, hoặc một ngày trong tháng, để biết nên làm gì và kiêng gì.'],
+].map(([f, a, b]) => `<figure><div class="vo"><img src="man-${f}.webp" alt="Màn ${a} của Vầng Trăng" width="660" height="1431" loading="lazy" draggable="false"></div><figcaption><b>${a}</b>${b}</figcaption></figure>`).join('');
 $('#day').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); e.currentTarget.scrollBy({ left: d * 280, behavior: still ? 'auto' : 'smooth' }); } });
 
 // ---------- Trời ngày lễ ----------
@@ -254,6 +255,7 @@ $('#hang').onclick = e => { const b = e.target.closest('button'); if (b) leGo(+b
 // ---------- Mùa Tết: 24 tháng Chạp tới mùng 6 ----------
 const tetDay = months.find(m => m.month === 1 && !m.leap && m.start + 5 >= today).start, tetFrom = months[lunar(tetDay - 1).i].start + 23, tetTo = tetDay + 5;
 const season = n => n <= tetDay ? (n - tetFrom) / (tetDay - tetFrom) : 1 + (n - tetDay) / 5;
+{ const k = tetDay - today, s = solar(tetDay); $('#tet-con').textContent = k > 0 ? `Còn ${k} ngày nữa là Tết ${yearName(lunar(tetDay).year)}, ${s.d}/${s.m}/${s.y}.` : ''; }
 S.tet = S.tetGoal = still ? tetDay : tetFrom; let tetPlay = still ? -1 : 0, tetShown = null;
 const keo = $('#tet-keo'); keo.min = tetFrom; keo.max = tetTo; $('#tet-giua').style.left = (tetDay - tetFrom) / (tetTo - tetFrom) * 100 + '%';
 const tetRead = () => {
