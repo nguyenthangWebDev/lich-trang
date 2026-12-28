@@ -216,7 +216,7 @@ $('#day').innerHTML = [
   ['prepare', 'Chuẩn bị', 'Việc cho ngày giỗ, có gợi ý sẵn, xong thì gạch.'],
   ['day-4', 'Đúng ngày', 'Bài khấn của ngày đó nằm ngay màn đầu, một chạm là đọc.'],
   ['detail', 'Xem kỹ', 'Chạm vào trăng, hoặc một ngày trong tháng, để biết nên làm gì và kiêng gì.'],
-].map(([f, a, b]) => `<figure><div class="vo"><img src="man-${f}.webp" alt="Màn ${a} của Vầng Trăng" width="660" height="1431" loading="lazy" draggable="false"></div><figcaption><b>${a}</b>${b}</figcaption></figure>`).join('');
+].map(([f, a, b]) => `<figure><div class="vo"><img src="man-${f}.webp" alt="Màn ${a} của Nét Việt" width="660" height="1431" loading="lazy" draggable="false"></div><figcaption><b>${a}</b>${b}</figcaption></figure>`).join('');
 $('#day').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); e.currentTarget.scrollBy({ left: d * 280, behavior: still ? 'auto' : 'smooth' }); } });
 
 // ---------- Trời ngày lễ ----------

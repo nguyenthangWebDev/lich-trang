@@ -1,6 +1,6 @@
-# Vầng Trăng
+# Nét Việt
 
-Trang giới thiệu Vầng Trăng, ứng dụng lịch âm Việt cho iPhone và Android.
+Trang giới thiệu Nét Việt, ứng dụng lịch âm cho iPhone và Android.
 
 Trang tĩnh, không cần bước dựng. Chạy thử trên máy:
 
